@@ -1,0 +1,42 @@
+{
+  "name": "weebstats",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@visx/axis": "^4.0.0",
+    "@visx/scale": "^4.0.0",
+    "@visx/shape": "^4.0.0",
+    "better-sqlite3": "^13.2.0",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "drizzle-orm": "^0.45.4",
+    "motion": "^15.0.3",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "shadcn": "^4.24.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

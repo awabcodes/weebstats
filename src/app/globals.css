@@ -1,0 +1,94 @@
+@import "tailwindcss";
+@import "shadcn/tailwind.css";
+
+
+@theme inline {
+    --font-heading: var(--font-chakra);
+    --font-sans: var(--font-plex);
+    --color-neon: var(--neon);
+    --color-pink: var(--pink);
+    --color-deep: var(--deep);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: dark;
+  --background: #120b18;
+  --foreground: #efe6f5;
+  --card: #1c1226;
+  --popover: #271735;
+  --primary: #c4a4da;
+  --secondary: #4c2365;
+  --muted: #1c1226;
+  --accent: #33204a;
+  --destructive: #ff9a9a;
+  --border: #3b2650;
+  --input: #7f5d99;
+  --ring: #7ccad6;
+  --neon: #7ccad6;
+  --pink: #e08bc0;
+  --deep: #4c2365;
+  --card-foreground: #efe6f5;
+  --popover-foreground: #efe6f5;
+  --primary-foreground: #1c0d29;
+  --secondary-foreground: #efe6f5;
+  --muted-foreground: #b096c4;
+  --accent-foreground: #efe6f5;
+  --chart-1: #4c2365;
+  --chart-2: #7f5d99;
+  --chart-3: #9e7eb5;
+  --chart-4: #c4a4da;
+  --chart-5: #f2e2fb;
+  --radius: 0.375rem;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { @apply font-sans; scroll-padding-top: 5rem; }
+  body { @apply bg-background text-foreground antialiased; }
+  h1, h2, h3 { @apply font-heading font-bold text-balance; }
+  h2 { @apply text-2xl; }
+  p { text-wrap: pretty; }
+  a, button, select, summary, input { @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon; }
+}
+
+/* Phones held sideways. */
+@custom-variant short (@media (max-height: 480px));
+
+/* The one decorative shape in the app: a corner cut like Chakra Petch's letterforms. */
+@utility cut { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+@utility note { @apply text-sm text-muted-foreground; }
+@utility field { @apply h-10 rounded-md border border-input bg-card px-3 text-sm; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -1,0 +1,15 @@
+services:
+  weebstats:
+    build: .
+    restart: unless-stopped
+    environment:
+      MAL_CLIENT_ID: ${MAL_CLIENT_ID:?Set MAL_CLIENT_ID in .env}
+      APP_PASSWORD: ${APP_PASSWORD:-}
+    ports:
+      # Only this machine can reach it. Before changing that, set APP_PASSWORD and put HTTPS in front.
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - weebstats-data:/data
+
+volumes:
+  weebstats-data:
