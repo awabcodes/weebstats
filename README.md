@@ -1,6 +1,6 @@
 # weebstats
 
-Turns a public MyAnimeList anime list into charts, a yearly Replay and a weekly backup, on your own machine.
+Turns a public MyAnimeList anime list into charts, a yearly Replay, taste comparisons with other people's lists and a weekly backup, on your own machine.
 
 ![Tour of the weebstats demo: the overview, the charts and a yearly Replay](docs/tour.gif)
 

@@ -94,7 +94,7 @@ async function getPage(url: URL, clientId: string, wait: number) {
       throw new MalError("MyAnimeList rejected the client ID. Check MAL_CLIENT_ID.");
     if (res?.status === 403)
       throw new MalError(
-        "MyAnimeList refused to share this list. It is probably private: open List Settings on MyAnimeList, make your anime list public, then try again.",
+        "MyAnimeList refused to share this list. It is probably private: its owner can make the anime list public in List Settings on MyAnimeList, then you can try again.",
       );
     if (attempt === TRIES)
       throw new MalError("MyAnimeList isn't responding right now. Your saved data hasn't changed. Try again in a few minutes.");

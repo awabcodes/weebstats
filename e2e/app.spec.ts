@@ -39,6 +39,24 @@ test("from username to Replay, with a backup along the way", async ({ page, requ
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/\/tester\/replay$/);
 
+  await page.getByRole("link", { name: "Versus" }).click();
+  await page.getByLabel("Their MyAnimeList username").fill("privatelist");
+  await page.getByRole("button", { name: "Compare" }).click();
+  await expect(page.getByText(/probably private/)).toBeVisible();
+  await page.getByLabel("Their MyAnimeList username").fill("nemesis");
+  await page.getByRole("button", { name: "Compare" }).click();
+  await expect(page).toHaveURL(/\/tester\/versus\/nemesis$/);
+  await expect(page.getByText("Natural opposites")).toBeVisible();
+  await expect(page.getByText("Test Show 20", { exact: true })).toBeVisible(); // only nemesis has seen it
+  await expect(page.getByText("Test Show 3", { exact: true })).toHaveCount(0); // adult
+  const versus = await request.get("/tester/versus/nemesis/card");
+  expect(versus.headers()["content-type"]).toBe("image/png");
+  await page.getByRole("button", { name: "Update" }).click();
+  await expect(page.getByRole("button", { name: "Update" })).toBeEnabled();
+  await page.getByRole("button", { name: "Remove" }).click();
+  await expect(page).toHaveURL(/\/tester\/versus$/);
+  expect((await request.get("/tester/versus/nemesis")).status()).toBe(404);
+
   const card = await request.get("/tester/card/year?year=2024");
   expect(card.headers()["content-type"]).toBe("image/png");
   expect((await request.get("/nobody")).status()).toBe(404);
@@ -46,7 +64,7 @@ test("from username to Replay, with a backup along the way", async ({ page, requ
 
 test("no page scrolls sideways on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 720 });
-  for (const path of ["/", "/demo", "/demo/charts", "/demo/list", "/demo/share", "/demo/replay", "/demo/backups"]) {
+  for (const path of ["/", "/demo", "/demo/charts", "/demo/list", "/demo/share", "/demo/replay", "/demo/backups", "/demo/versus", "/demo/versus/rival"]) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
   }
@@ -55,7 +73,7 @@ test("no page scrolls sideways on a phone", async ({ page }) => {
 test("the password covers pages, exports and cards", async ({ request }) => {
   const at = (p: string, password?: string) =>
     request.get(`http://localhost:4311${p}`, password ? { headers: { Authorization: `Basic ${Buffer.from(`me:${password}`).toString("base64")}` } } : {});
-  for (const p of ["/", "/demo", "/demo/card/stats", "/tester/export/latest"]) expect((await at(p)).status(), p).toBe(401);
+  for (const p of ["/", "/demo", "/demo/card/stats", "/demo/versus/rival/card", "/tester/export/latest"]) expect((await at(p)).status(), p).toBe(401);
   expect((await at("/", "wrong")).status()).toBe(401);
   expect((await at("/", "hunter2")).status()).toBe(200);
 });

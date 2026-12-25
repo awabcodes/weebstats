@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Db } from "./db";
 import { MalError, readList } from "./mal";
-import { anime, entries, profiles, reads, snapshots } from "./schema";
+import { anime, entries, profiles, reads, rivals, snapshots } from "./schema";
 import type { Entry } from "./types";
 
 const DAY = 86_400_000;
@@ -102,6 +102,26 @@ export async function connect(db: Db, username: string, reader: Reader = readLis
 
 export const syncNow = (db: Db, profile: { id: number; username: string }, reader: Reader = readList) =>
   read(db, profile, "sync", reader, new Date());
+
+export const findRival = (db: Db, username: string) =>
+  db.select().from(rivals).where(sql`lower(${rivals.username}) = ${username.toLowerCase()}`).get();
+
+/** Reads a Rival's List and keeps it in place of any earlier copy. A failed read changes nothing. */
+export async function saveRival(db: Db, username: string, reader: Reader = readList) {
+  if (findProfile(db, username)) throw new MalError("That's you. Pick someone else to compare with.");
+  const list = await reader(username);
+  if (!list.length) throw new MalError("That anime list is empty, so there's nothing to compare.");
+  const copy = { readAt: new Date(), payload: pack(list.map((e) => ({ ...e, tags: [], comments: "" }))) };
+  const found = findRival(db, username);
+  if (found) db.update(rivals).set(copy).where(eq(rivals.id, found.id)).run();
+  else db.insert(rivals).values({ username, ...copy }).run();
+  return found?.username ?? username;
+}
+
+export const removeRival = (db: Db, username: string) => {
+  const found = findRival(db, username);
+  if (found) db.delete(rivals).where(eq(rivals.id, found.id)).run();
+};
 
 /**
  * Saves a Snapshot for every profile whose List has not been read for a week.

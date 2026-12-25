@@ -11,6 +11,8 @@ globalThis.fetch = async (input, init) => {
   if (url.hostname !== "api.myanimelist.net") return real(input, init);
   const user = url.pathname.split("/")[3];
   if (user === "privatelist") return new Response("{}", { status: 403 });
+  // Ranks every show the opposite way round to tester.
+  if (user === "nemesis") return Response.json({ data: Array.from({ length: 20 }, (_, i) => show(i + 1, { score: 10 - ((i + 1) % 10) })), paging: {} });
   if (user !== "tester") return new Response("{}", { status: 404 });
   const data = Array.from({ length: 14 }, (_, i) => show(i + 1));
   data.push(show(15, { finish_date: undefined }));

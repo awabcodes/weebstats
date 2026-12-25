@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { getDb } from "./db";
-import { DEMO, demoList } from "./demo";
-import { profiles, reads, snapshots } from "./schema";
-import { findProfile, listEntries } from "./sync";
+import { DEMO, DEMO_RIVAL, demoList, demoRivalList } from "./demo";
+import { profiles, reads, rivals, snapshots } from "./schema";
+import { findProfile, findRival, listEntries, unpack } from "./sync";
 
 /** The person a page is about: the labelled demo, or a connected MyAnimeList profile. */
 export const load = cache(async (param: string) => {
@@ -24,6 +24,21 @@ export const load = cache(async (param: string) => {
     log,
   };
 });
+
+/** Both sides of a Comparison. */
+export const loadVersus = cache(async (param: string, rivalParam: string) => {
+  const me = await load(param);
+  if (me.demo) {
+    if (rivalParam !== DEMO_RIVAL) notFound();
+    return { me, rival: { name: DEMO_RIVAL, list: demoRivalList, readAt: null } };
+  }
+  const found = findRival(getDb(), rivalParam);
+  if (!found) notFound();
+  return { me, rival: { name: found.username, list: unpack(found.payload), readAt: found.readAt } };
+});
+
+export const listRivals = () =>
+  getDb().select({ name: rivals.username, readAt: rivals.readAt }).from(rivals).orderBy(desc(rivals.id)).all();
 
 export async function connectedProfile() {
   await connection();

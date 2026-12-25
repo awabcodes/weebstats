@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { DEMO } from "@/lib/demo";
 import { MalError } from "@/lib/mal";
-import { connect, findProfile, syncNow } from "@/lib/sync";
+import { connect, findProfile, findRival, removeRival, saveRival, syncNow } from "@/lib/sync";
 
 export type Result = { ok: boolean; message: string } | null;
 
@@ -39,4 +39,36 @@ export async function syncAction(username: string): Promise<Result> {
     revalidatePath("/", "layout");
     return fail(e);
   }
+}
+
+export async function addRivalAction(name: string, _: Result, form: FormData): Promise<Result> {
+  const profile = findProfile(getDb(), String(name));
+  if (!profile) return { ok: false, message: "That profile isn't connected." };
+  let rival: string;
+  try {
+    rival = await saveRival(getDb(), String(form.get("username") ?? "").trim());
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/", "layout");
+  redirect(`/${profile.username}/versus/${rival}`);
+}
+
+export async function updateRivalAction(rival: string): Promise<Result> {
+  try {
+    if (!findRival(getDb(), String(rival))) return { ok: false, message: "That rival has been removed." };
+    await saveRival(getDb(), String(rival));
+    revalidatePath("/", "layout");
+    return { ok: true, message: "Up to date" };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function removeRivalAction(name: string, rival: string): Promise<void> {
+  const profile = findProfile(getDb(), String(name));
+  if (!profile) return;
+  removeRival(getDb(), String(rival));
+  revalidatePath("/", "layout");
+  redirect(`/${profile.username}/versus`);
 }

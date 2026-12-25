@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { demoList } from "./demo";
-import { allTimePersonality, bestRated, byGenre, byTheme, byYear, isUndated, personality, replay, totals, versusMal } from "./stats";
+import { allTimePersonality, bestRated, byGenre, byTheme, byYear, compare, isUndated, personality, replay, totals, versusMal } from "./stats";
 import type { Anime, Entry } from "./types";
 
 let id = 0;
@@ -87,4 +87,30 @@ test("themes and award tags are kept out of genres", () => {
   const list = [entry({}, { genres: ["Drama", "School", "Award Winning"] })];
   expect(byGenre(list).map((g) => g.name)).toEqual(["Drama"]);
   expect(byTheme(list).map((g) => g.name)).toEqual(["School"]);
+});
+
+test("taste match compares rankings, so a harsh scorer can still match", () => {
+  const anime = Array.from({ length: 10 }, () => entry().anime);
+  const scored = (f: (i: number) => number) => anime.map((a, i) => ({ ...entry({ score: f(i) }), anime: a }));
+  const me = scored((i) => 1 + i);
+  expect(compare(me, scored((i) => Math.ceil((i + 1) / 2))).match).toBe(100);
+  expect(compare(me, scored((i) => 10 - i)).match).toBe(0);
+  expect(compare(me, scored(() => 10)).match).toBeNull(); // nothing but ties
+  expect(compare(me.slice(1), me)).toMatchObject({ match: null, scored: 9 });
+});
+
+test("a comparison sorts shared and unshared shows into the right sections", () => {
+  const on = (a: Anime, e: Partial<Omit<Entry, "anime">>) => ({ ...entry(e), anime: a });
+  const [fight, love, ending, planned, theirsOnly, adult] = Array.from({ length: 6 }, (_, i) => entry({}, { adult: i === 5, genres: i ? ["Drama"] : ["Action"] }).anime) as [Anime, Anime, Anime, Anime, Anime, Anime];
+  const me = [on(fight, { score: 9 }), on(love, { score: 8 }), on(ending, { status: "dropped" }), on(planned, { status: "plan_to_watch" }), on(adult, { score: 10 })];
+  const them = [on(fight, { score: 6 }), on(love, { score: 10 }), on(ending, {}), on(planned, { status: "plan_to_watch" }), on(theirsOnly, { score: 8 }), on(adult, { score: 1 })];
+  const ids = (c: ReturnType<typeof compare>) => ({
+    fights: c.fights.map((p) => p.mine.anime.id), common: c.common.map((p) => p.mine.anime.id), endings: c.endings.map((p) => p.mine.anime.id),
+    together: c.together.map((p) => p.mine.anime.id), forMe: c.forMe.map((e) => e.anime.id), forThem: c.forThem.map((e) => e.anime.id),
+  });
+  const c = compare(me, them);
+  expect(ids(c)).toEqual({ fights: [fight.id], common: [love.id], endings: [ending.id], together: [planned.id], forMe: [theirsOnly.id], forThem: [] });
+  expect(c).toMatchObject({ shared: 5, scored: 3, hidden: 1 });
+  expect(c.genres).toEqual([{ name: "Action", mine: 50, theirs: 25 }, { name: "Drama", mine: 50, theirs: 75 }]);
+  expect(ids(compare(me, them, { adult: true })).fights).toEqual([adult.id, fight.id]);
 });

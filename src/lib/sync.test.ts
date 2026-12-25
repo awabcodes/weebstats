@@ -2,8 +2,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import { openDb } from "./db";
 import { toMalXml } from "./export";
 import { readList } from "./mal";
-import { reads, snapshots } from "./schema";
-import { connect, listEntries, runWeeklyBackups, syncNow, unpack } from "./sync";
+import { profiles, reads, rivals, snapshots } from "./schema";
+import { connect, findRival, listEntries, removeRival, runWeeklyBackups, saveRival, syncNow, unpack } from "./sync";
 import { demoList } from "./demo";
 import type { Entry } from "./types";
 
@@ -60,6 +60,24 @@ test("weekly backup waits a week, leaves the statistics alone, and backs off aft
   await runWeeklyBackups(db, reader, at(9.5));
   expect(count(db)).toBe(2);
   expect(listEntries(db, me.id)).toHaveLength(2);
+});
+
+test("a rival is one replaceable copy, apart from the connected profile", async () => {
+  const db = openDb(":memory:");
+  await connect(db, "someone", gives(two));
+  await expect(saveRival(db, "SomeOne", gives(two))).rejects.toThrow(/That's you/);
+  await expect(saveRival(db, "Rival", gives([]))).rejects.toThrow(/empty/);
+
+  await saveRival(db, "Rival", gives([{ ...two[0]!, comments: "private", tags: ["x"] }]));
+  expect(unpack(findRival(db, "rival")!.payload)[0]).toMatchObject({ comments: "", tags: [] });
+  expect(await saveRival(db, "rival", gives(two))).toBe("Rival");
+  await expect(saveRival(db, "rival", gives([]))).rejects.toThrow();
+  expect(db.select().from(rivals).all()).toHaveLength(1);
+  expect(unpack(findRival(db, "rival")!.payload)).toHaveLength(2);
+  expect([db.select().from(profiles).all().length, count(db)]).toEqual([1, 1]);
+
+  removeRival(db, "RIVAL");
+  expect(findRival(db, "rival")).toBeUndefined();
 });
 
 test("export stays valid XML whatever people type", () => {

@@ -203,3 +203,75 @@ export function replay(list: Entry[], year: number, { adult = false } = {}) {
   };
 }
 export type Replay = ReturnType<typeof replay>;
+
+const MIN_SHARED = 10;
+const SHOWN = 6;
+type Pair = { mine: Entry; theirs: Entry };
+
+/**
+ * How often two people agree on which of two Anime is better, over every pair both of them
+ * ranked. Pairs that either person scored the same say nothing and are skipped, so a harsh
+ * scorer and a generous one can still match. 50 is a coin flip.
+ *
+ * Null with fewer than ten shared scores, or when almost all of them are ties.
+ */
+export function tasteMatch(scored: Pair[]) {
+  let agreed = 0;
+  let ranked = 0;
+  scored.forEach((a, i) => {
+    for (const b of scored.slice(i + 1)) {
+      const way = (a.mine.score - b.mine.score) * (a.theirs.score - b.theirs.score);
+      if (way === 0) continue;
+      ranked++;
+      if (way > 0) agreed++;
+    }
+  });
+  return scored.length < MIN_SHARED || ranked < MIN_SHARED ? null : Math.round((agreed / ranked) * 100);
+}
+
+export const matchVerdict = (match: number) =>
+  match >= 80 ? "Practically the same person" : match >= 65 ? "Kindred spirits" : match > 55 ? "Friendly disagreement" : match >= 45 ? "A coin flip" : "Natural opposites";
+
+/** Taste match counts everything. Titles and genres skip Anime that either List marks adult, unless asked. */
+export function compare(me: Entry[], them: Entry[], { adult = false } = {}) {
+  const theirs = new Map(them.map((e) => [e.anime.id, e]));
+  const mine = new Map(me.map((e) => [e.anime.id, e]));
+  const hidden = new Set(adult ? [] : [...me, ...them].filter((e) => e.anime.adult).map((e) => e.anime.id));
+  const visible = (e: Entry) => !hidden.has(e.anime.id);
+
+  const everyPair = me.flatMap((e): Pair[] => (theirs.has(e.anime.id) ? [{ mine: e, theirs: theirs.get(e.anime.id)! }] : []));
+  const bothScored = everyPair.filter((p) => p.mine.score > 0 && p.theirs.score > 0);
+  const pairs = everyPair.filter((p) => visible(p.mine));
+  const scored = bothScored.filter((p) => visible(p.mine));
+  const total = (p: Pair) => p.mine.score + p.theirs.score;
+  const gap = (p: Pair) => Math.abs(p.mine.score - p.theirs.score);
+  const popular = (a: Pair, b: Pair) => (b.mine.anime.malScore ?? 0) - (a.mine.anime.malScore ?? 0) || a.mine.anime.title.localeCompare(b.mine.anime.title);
+  /** What `from` loved and `to` hasn't started. */
+  const suggest = (from: Entry[], to: Map<number, Entry>) =>
+    favourites(from.filter((e) => visible(e) && e.score >= 8 && (to.get(e.anime.id)?.status ?? "plan_to_watch") === "plan_to_watch"), SHOWN);
+
+  const done = (list: Entry[]) => list.filter((e) => e.status === "completed" && visible(e));
+  const [myDone, theirDone] = [done(me), done(them)];
+  const share = (list: Entry[]) => new Map(byGenre(list).map((g) => [g.name, Math.round((g.count / list.length) * 100)]));
+  const [myShare, theirShare] = [share(myDone), share(theirDone)];
+
+  return {
+    match: tasteMatch(bothScored),
+    shared: everyPair.length,
+    scored: bothScored.length,
+    hidden: hidden.size,
+    fights: scored.filter((p) => gap(p) >= 3).sort((a, b) => gap(b) - gap(a) || popular(a, b)).slice(0, SHOWN),
+    common: scored.filter((p) => p.mine.score >= 8 && p.theirs.score >= 8).sort((a, b) => total(b) - total(a) || popular(a, b)).slice(0, SHOWN),
+    forMe: suggest(them, mine),
+    forThem: suggest(me, theirs),
+    endings: pairs.filter((p) => [p.mine.status, p.theirs.status].sort().join() === "completed,dropped").sort(popular).slice(0, SHOWN),
+    together: pairs.filter((p) => p.mine.status === "plan_to_watch" && p.theirs.status === "plan_to_watch").sort(popular).slice(0, SHOWN),
+    /** Percent of each person's finished Anime, biggest difference first. */
+    genres: !myDone.length || !theirDone.length ? [] : [...new Set([...myShare.keys(), ...theirShare.keys()])]
+      .map((name) => ({ name, mine: myShare.get(name) ?? 0, theirs: theirShare.get(name) ?? 0 }))
+      .filter((g) => g.mine !== g.theirs)
+      .sort((a, b) => Math.abs(b.mine - b.theirs) - Math.abs(a.mine - a.theirs) || a.name.localeCompare(b.name))
+      .slice(0, SHOWN),
+  };
+}
+export type Comparison = ReturnType<typeof compare>;

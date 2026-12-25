@@ -12,12 +12,18 @@ const GENRES = ["Action", "Drama", "Sci-Fi", "Comedy", "Slice of Life", "Fantasy
 const STUDIOS = ["Studio Lumen", "Kitsune Works", "Ninth Cel", "Harbor Pictures", "Moonframe", "Tetra", "Paper Crane"];
 const SEASONS: Season[] = ["winter", "spring", "summer", "fall"];
 
-export const demoList: Entry[] = (() => {
-  let s = 20260;
-  const rnd = () => ((s = (s * 48271) % 2147483647), s / 2147483647);
+/** The demo's invented Rival. */
+export const DEMO_RIVAL = "rival";
+
+const seeded = (s: number) => () => ((s = (s * 48271) % 2147483647), s / 2147483647);
+const MINE = 168;
+
+/** The first `MINE` are the demo's own List. The rest are Anime only its Rival has seen. */
+const invented: Entry[] = (() => {
+  const rnd = seeded(20260);
   const pick = <T,>(xs: T[], bias = 1): T => xs[Math.floor(rnd() ** bias * xs.length)]!;
 
-  return Array.from({ length: 168 }, (_, i): Entry => {
+  return Array.from({ length: 196 }, (_, i): Entry => {
     const status: Status = i < 126 ? "completed" : i < 132 ? "watching" : i < 138 ? "on_hold" : i < 144 ? "dropped" : "plan_to_watch";
     const format = pick(["tv", "tv", "tv", "tv", "tv", "movie", "ona", "ova", "special"]);
     const episodes = format === "movie" || format === "special" ? 1 : pick([12, 12, 13, 12, 24, 25, 11, 50, 26]);
@@ -55,6 +61,28 @@ export const demoList: Entry[] = (() => {
       tags: [],
       comments: "",
       updatedAt: null,
+    };
+  });
+})();
+
+export const demoList = invented.slice(0, MINE);
+
+export const demoRivalList: Entry[] = (() => {
+  const rnd = seeded(777);
+  return invented.filter((_, i) => i >= MINE || rnd() < 0.7).map((e): Entry => {
+    const roll = rnd();
+    const status: Status = roll < 0.78 ? "completed" : roll < 0.86 ? "dropped" : roll < 0.9 ? "watching" : "plan_to_watch";
+    const base = e.score || e.anime.malScore!;
+    // Mostly agrees, with the odd complete reversal so there is something to fight about.
+    const score = Math.round((rnd() < 0.15 ? 11 - base : base) + (rnd() - 0.5) * 4);
+    return {
+      ...e,
+      status,
+      score: status === "completed" || status === "dropped" ? Math.max(1, Math.min(10, score)) : 0,
+      progress: status === "completed" ? e.anime.episodes : status === "plan_to_watch" ? 0 : Math.ceil(rnd() * e.anime.episodes * 0.7),
+      rewatches: 0,
+      startDate: null,
+      finishDate: null,
     };
   });
 })();

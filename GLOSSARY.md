@@ -51,3 +51,17 @@ _Avoid_: Wrapped, recap
 **Share card**:
 A single image summarising a statistic or a Replay, made to be posted elsewhere.
 _Avoid_: Export, graphic
+
+### Comparing
+
+**Comparison**:
+One person's List set side by side with one Rival's, to show where their tastes meet and clash. It never names an overall winner.
+_Avoid_: Battle, group
+
+**Rival**:
+The other person in a Comparison, known only by their public List.
+_Avoid_: Friend, account, second profile
+
+**Taste match**:
+How often the two people in a Comparison agree on which of two Anime is better, as a percentage. 50% is a coin flip.
+_Avoid_: Compatibility, affinity, similarity

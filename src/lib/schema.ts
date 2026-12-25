@@ -58,6 +58,14 @@ export const snapshots = sqliteTable(
   (t) => [index("snapshots_profile").on(t.profileId, t.takenAt)],
 );
 
+/** Only the latest copy of each Rival's List. Never backed up, and kept apart from `profiles`. */
+export const rivals = sqliteTable("rivals", {
+  id: integer().primaryKey(),
+  username: text().notNull().unique(),
+  readAt: integer({ mode: "timestamp" }).notNull(),
+  payload: blob({ mode: "buffer" }).notNull(), // gzipped JSON Entry[], without tags or comments
+});
+
 export const reads = sqliteTable(
   "reads",
   {
