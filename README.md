@@ -2,6 +2,8 @@
 
 Turns a public MyAnimeList anime list into charts, a yearly Replay and a weekly backup, on your own machine.
 
+![Tour of the weebstats demo: the overview, the charts and a yearly Replay](docs/tour.gif)
+
 ## Run it
 
 1. Create a free client ID at https://myanimelist.net/apiconfig.
